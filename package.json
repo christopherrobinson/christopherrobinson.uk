@@ -12,7 +12,8 @@
     "astro": "astro",
     "build": "pnpm test && astro build",
     "check": "astro check",
-    "deploy": "pnpm run build && cf deploy --prebuilt",
+    "deploy": "pnpm build && cf deploy --prebuilt",
+    "deploy:preview": "pnpm test && cf previews deploy",
     "dev": "astro dev",
     "preview": "astro preview",
     "test": "vitest --run"
