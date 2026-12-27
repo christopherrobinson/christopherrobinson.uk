@@ -17,7 +17,8 @@ import { remarkReadingTime } from './src/helpers/remarkReadingTime';
 
 // https://astro.build/config
 export default defineConfig({
-  adapter: cloudflare({
+  // Vitest externalises Node built-ins, which the Cloudflare Vite plugin rejects.
+  adapter: process.env.VITEST ? undefined : cloudflare({
     imageService: 'compile',
     prerenderEnvironment: 'node',
   }),
