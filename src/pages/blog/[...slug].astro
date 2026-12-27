@@ -6,6 +6,7 @@ export const getStaticPaths = async () => {
   const posts = await getBlogPosts();
 
   return posts.map((post, i) => ({
+    cacheKey: String(post.digest),
     params: {
       slug: post.id,
     },
