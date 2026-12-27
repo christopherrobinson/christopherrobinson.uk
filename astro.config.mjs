@@ -1,8 +1,8 @@
 import { defineConfig, envField, svgoOptimizer } from 'astro/config';
 import icon from 'astro-icon';
 import remarkDescription from 'astro-remark-description';
+import cloudflare from '@astrojs/cloudflare';
 import { unified } from '@astrojs/markdown-remark';
-import netlify from '@astrojs/netlify';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from "@tailwindcss/vite";
@@ -17,12 +17,15 @@ import { remarkReadingTime } from './src/helpers/remarkReadingTime';
 
 // https://astro.build/config
 export default defineConfig({
-  adapter: netlify({
-    imageCDN: false,
-    middlewareMode: 'edge',
+  // Vitest externalises Node built-ins, which the Cloudflare Vite plugin rejects.
+  adapter: process.env.VITEST ? undefined : cloudflare({
+    imageService: 'compile',
+    prerenderEnvironment: 'node',
   }),
+  session: false,
   env: {
     schema: {
+      TURNSTILE_SITE_KEY: envField.string({ access: 'public', context: 'client', optional: true }),
       GOOGLE_TAG_MANAGER_ID: envField.string({ access: 'public', context: 'client', optional: true }),
     },
   },
