@@ -6,6 +6,7 @@ export const getStaticPaths = async () => {
   const vehicles = await getCollection('vehicles');
 
   return vehicles.map((vehicle) => ({
+    cacheKey: String(vehicle.digest),
     params: {
       vehicle: vehicle.id,
     },

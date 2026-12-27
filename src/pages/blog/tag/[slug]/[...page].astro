@@ -9,7 +9,7 @@ export const getStaticPaths = (async ({ paginate }) => {
     const taggedPosts = posts.filter((post) => post.data.tags.includes(tag));
 
     return paginate(taggedPosts, {
-      pageSize: postsPerPage,
+      pageSize: blogPostsPerPage,
       params: { slug: createSlug(tag) },
       props: { tag },
     });

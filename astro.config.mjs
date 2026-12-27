@@ -1,13 +1,14 @@
 import { defineConfig, envField, svgoOptimizer } from 'astro/config';
-import { unified } from '@astrojs/markdown-remark';
 import icon from 'astro-icon';
 import remarkDescription from 'astro-remark-description';
+import { unified } from '@astrojs/markdown-remark';
 import netlify from '@astrojs/netlify';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from "@tailwindcss/vite";
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import Unimport from 'unimport/unplugin';
+import unimportConfig from './unimport.config.mjs';
 import { site } from './src/config';
 import templates from './src/data/templates.json';
 import { createSlug } from './src/helpers/createSlug';
@@ -28,6 +29,7 @@ export default defineConfig({
   experimental: {
     chromeDevtoolsWorkspace: true,
     contentIntellisense: true,
+    incrementalBuild: true,
     svgOptimizer: svgoOptimizer(),
   },
   i18n: {
@@ -35,20 +37,19 @@ export default defineConfig({
     locales: ['en'],
   },
   integrations: [
-    icon({ iconDir: './src/images/icons' }),
-    react(),
+    icon({
+      iconDir: './src/images/icons',
+    }),
+    react({
+      compiler: true,
+    }),
     sitemap({
       customPages: [
         ...templates.map(({ name }) =>
           `${site.url}/templates/${createSlug(name)}/preview/`),
       ],
     }),
-    (await import('astro-compress')).default({
-      CSS: {
-        csso: false,
-        lightningcss: true,
-      },
-    }),
+    (await import('astro-compress')).default(),
   ],
   markdown: {
     processor: unified({
@@ -73,29 +74,7 @@ export default defineConfig({
     plugins: [
       basicSsl(),
       tailwindcss(),
-      Unimport.vite({
-        dirs: [
-          './src/components/**/*',
-          './src/config/**/*',
-          './src/helpers/**/*',
-          './src/types/**/*',
-        ],
-        dts: true,
-        include: [/\.astro$/, /\.[jt]sx?$/],
-        presets: [
-          { from: 'astro:assets',          imports: [ 'getImage', 'Image', 'Picture' ] },
-          { from: 'astro:components',      imports: [ 'Debug' ] },
-          { from: 'astro:content',         imports: [ 'defineCollection', 'getCollection', 'getEntry', 'render' ] },
-          { from: 'astro:transitions',     imports: [ 'ClientRouter' ] },
-          { from: 'astro/loaders',         imports: [ 'glob' ] },
-          { from: 'astro/zod',             imports: [ 'z' ] },
-          { from: 'astro-capo',            imports: [ 'Head' ] },
-          { from: 'astro-icon/components', imports: [ 'Icon' ] },
-          { from: 'react',                 imports: [ 'useState' ] },
-          { from: 'string-strip-html',     imports: [ 'stripHtml' ] },
-          { from: 'vitest',                imports: [ 'beforeEach', 'describe', 'expect', 'it', 'vi' ], condition: (filepath) => /\.test\.[jt]sx?$/.test(filepath) },
-        ],
-      }),
+      Unimport.vite(unimportConfig),
     ],
     server: {
       https: true,

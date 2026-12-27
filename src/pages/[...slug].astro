@@ -5,6 +5,7 @@ export const getStaticPaths = async () => {
   const pages = await getCollection('pages');
 
   return pages.map((page) => ({
+    cacheKey: String(page.digest),
     params: { slug: page.id },
     props: { page },
   }));

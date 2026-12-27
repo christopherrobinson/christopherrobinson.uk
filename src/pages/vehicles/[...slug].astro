@@ -3,18 +3,19 @@ import FormattedDate from '@/components/Helpers/FormattedDate.astro';
 import Layout from '@/layouts/Default.astro';
 
 export const getStaticPaths = async () => {
-  const pages = await getCollection('vehicles');
+  const vehicles = await getCollection('vehicles');
 
-  return pages.map((page) => ({
+  return vehicles.map((vehicle) => ({
+    cacheKey: String(vehicle.digest),
     params: {
-      slug: page.id,
+      slug: vehicle.id,
     },
-    props: { page },
+    props: { vehicle },
   }));
 }
 
-const { page } = Astro.props;
-const { data } = page;
+const { vehicle } = Astro.props;
+const { data } = vehicle;
 const { fuelups, name } = data;
 
 const totals = fuelups.reduce((accumulator, { litres, miles, price }) => {

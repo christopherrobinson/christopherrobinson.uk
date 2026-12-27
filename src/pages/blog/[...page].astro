@@ -4,7 +4,7 @@ import Layout from '@/layouts/Default.astro';
 export const getStaticPaths = async ({ paginate }) => {
   const posts = await getBlogPosts();
 
-  return paginate(posts, { pageSize: postsPerPage });
+  return paginate(posts, { pageSize: blogPostsPerPage });
 }
 
 const { page } = Astro.props;

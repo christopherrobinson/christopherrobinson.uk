@@ -2,7 +2,7 @@
 const { baseUrl, currentPage, forceQueryString, total, totalPages } = Astro.props as PaginationProps;
 const { searchParams } = Astro.url;
 const itemsPerPage = {
-  '/blog/' : postsPerPage,
+  '/blog/' : blogPostsPerPage,
 }[baseUrl] || 10;
 const pages = getPagination(currentPage, totalPages);
 const start = (currentPage - 1) * itemsPerPage + 1;
