@@ -1,4 +1,5 @@
 ---
+import { TURNSTILE_SITE_KEY } from 'astro:env/client';
 import ContactForm from '@/components/ContactForm.astro';
 import Layout from '@/layouts/Default.astro';
 ---
@@ -12,6 +13,12 @@ import Layout from '@/layouts/Default.astro';
         possible in your message and I will aim to reply within 24hrs.
       </p>
     </div>
-    <ContactForm actionUrl="/contact/thank-you/" />
+    {TURNSTILE_SITE_KEY ? (
+      <ContactForm actionUrl="/api/contact/" siteKey={TURNSTILE_SITE_KEY} />
+    ) : (
+      <div class="bg-zinc-100  border  border-zinc-200  mb-8  rounded-sm  sm:mb-16  sm:p-4">
+        <p>Email: <a class="underline" href="mailto:hello@christopherrobinson.uk">hello@christopherrobinson.uk</a>.</p>
+      </div>
+    )}
   </Container>
 </Layout>

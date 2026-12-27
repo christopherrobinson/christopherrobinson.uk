@@ -1,15 +1,13 @@
 ---
-const { actionUrl } = Astro.props as ContactFormProps;
+const { actionUrl, siteKey } = Astro.props as ContactFormProps;
 ---
 
 <div class="bg-zinc-100  border  border-zinc-200  mb-8  rounded-sm  sm:mb-16  sm:p-4">
   <form
     action={actionUrl}
-    data-netlify="true"
     name="contact"
     method="post"
   >
-    <input name="form-name" type="hidden" value="contact" />
     <div class="m-4">
       <div class="flex  items-baseline  justify-between  mb-2">
         <label class="block" for="subject">
@@ -54,6 +52,7 @@ const { actionUrl } = Astro.props as ContactFormProps;
           focus:ring-blue-400
         "
         id="message"
+        maxlength="5000"
         name="message"
         required
         rows="5"
@@ -77,6 +76,7 @@ const { actionUrl } = Astro.props as ContactFormProps;
             focus:ring-blue-400
           "
           id="name"
+          maxlength="120"
           name="name"
           required
           type="text"
@@ -99,12 +99,16 @@ const { actionUrl } = Astro.props as ContactFormProps;
             focus:ring-blue-400
           "
           id="email"
+          maxlength="254"
           name="email"
           required
           type="email"
         />
       </div>
     </div>
+    <div class="cf-turnstile m-4" data-sitekey={siteKey} data-action="contact" data-size="flexible"></div>
+    <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <p class="m-4 text-red-700" role="alert"></p>
     <div class="flex  justify-end  m-4">
       <button
         type="submit"
@@ -136,6 +140,30 @@ const { actionUrl } = Astro.props as ContactFormProps;
 </div>
 
 <script>
+  const form = document.querySelector<HTMLFormElement>('form[name="contact"]');
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('button')!;
+    const alert = form.querySelector('[role="alert"]')!;
+    if (button.disabled) return;
+    button.disabled = true;
+    alert.textContent = '';
+    try {
+      const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+      if (response.redirected && response.ok && new URL(response.url).pathname === '/contact/thank-you/') {
+        location.assign(response.url);
+        return;
+      }
+      alert.textContent = [400, 403, 503].includes(response.status) && response.headers.get('content-type')?.startsWith('text/plain')
+        ? await response.text()
+        : 'Your message could not be sent. Please try again.';
+    } catch {
+      alert.textContent = 'Unable to confirm delivery. Please check your connection and try again.';
+    }
+    button.disabled = false;
+    (window as Window & { turnstile?: { reset(): void } }).turnstile?.reset();
+  });
+
   const remaining      = document.querySelector<HTMLElement>('[data-remaining]');
   const remainingInput = document.querySelector<HTMLInputElement>('[name="' + remaining?.getAttribute('data-remaining') + '"]');
 

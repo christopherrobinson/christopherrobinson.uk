@@ -4,17 +4,17 @@ Source code for [christopherrobinson.uk](https://christopherrobinson.uk), the pe
 
 ## Tech Stack
 
-- [Astro](https://astro.build/) for routing, content collections, static rendering, and Netlify output
+- [Astro](https://astro.build/) for routing, content collections, static rendering, and the contact API
 - [Tailwind CSS](https://tailwindcss.com/) for styling
 - [React](https://react.dev/) for interactive project components
 - [Vitest](https://vitest.dev/) for helper tests
-- [Netlify](https://www.netlify.com/) for deployment
+- [Cloudflare Workers](https://developers.cloudflare.com/workers/) with Static Assets, Turnstile and Email Service
 - `pnpm` for package management
 
 ## Requirements
 
 - Node.js 24
-- pnpm 11+
+- pnpm 12
 
 ## Getting Started
 
@@ -37,6 +37,7 @@ Astro is configured to use HTTPS locally through Vite's basic SSL plugin.
 ```sh
 pnpm dev      # Start the Astro development server
 pnpm build    # Run tests, then build the production site
+pnpm deploy   # Build and deploy to Cloudflare from an authenticated shell
 pnpm preview  # Preview the production build locally
 pnpm test     # Run Vitest tests once
 pnpm check    # Run Astro type and template checks
@@ -79,23 +80,56 @@ Each collection has a schema in `src/schema/`. Blog posts can include local imag
 
 Shared site metadata is stored in `src/config/index.ts`.
 
-The optional public environment variable below is defined in `astro.config.mjs`:
+Path aliases are configured in `tsconfig.json`.
 
-```sh
-GOOGLE_TAG_MANAGER_ID=
-```
+## Cloudflare deployment
 
-Path aliases are configured in `tsconfig.json`, including `@/components/*`, `@/helpers/*`, `@/layouts/*`, and `@/schema/*`.
+Connect the repository to Workers Builds with the root directory set to the repository root.
+Use Node 24, production branch `main`, and Worker name `christopherrobinson-uk`.
 
-## Deployment
+| Setting | Value |
+| --- | --- |
+| Build command | `pnpm run build` |
+| Deploy command | `pnpm exec cf deploy --prebuilt` |
 
-The site is configured for Netlify:
+The Astro adapter generates Cloudflare Build Output in `.cloudflare/output/` and Worker
+types in `.cloudflare/types/`. Run `pnpm astro sync` after installing dependencies to
+generate local types. The adapter prerenders pages and images in Node. Only the contact
+API needs a Worker at request time. Sessions are disabled.
 
-- Build command: `pnpm run build`
-- Publish directory: `dist`
-- Node version: `24`
+### Contact and analytics
 
-Security and policy headers are defined in `netlify.toml`.
+1. Configure [Email Sending](https://developers.cloudflare.com/email-service/) for
+   `christopherrobinson.uk` and verify the recipient inbox. The Worker sends from
+   `contact@christopherrobinson.uk` with the visitor's address as Reply-To.
+   The `SEND_EMAIL` binding is declared in `cloudflare.config.ts`.
+2. Create a [Turnstile widget](https://developers.cloudflare.com/turnstile/) allowing
+   the production hostname and any preview hostname used for testing.
+3. Set the following values in Cloudflare. Rebuild after changing public build values.
+
+| Name | Where | Purpose |
+| --- | --- | --- |
+| `GOOGLE_TAG_MANAGER_ID` | Build variable | Existing analytics container |
+| `TURNSTILE_SITE_KEY` | Build variable | Public widget key. Without it the contact page shows an email link. |
+| `TURNSTILE_SECRET_KEY` | Worker secret | Server-side verification |
+| `CONTACT_EMAIL` | Worker secret | Verified recipient address |
+
+For local development, use the ignored `.env.local` for build variables and
+`.dev.vars` for Worker secrets. Unit tests mock verification and delivery.
+The form posts to `/api/contact/` and redirects to `/contact/thank-you/` only after
+Cloudflare accepts the message. No submission history is stored in the application.
+
+### Cutover
+
+- Check a preview deployment for the custom 404, static headers (`public/_headers`),
+  weather-code redirects (`public/_redirects`), downloads, RSS and generated images.
+  Test the contact form and confirm delivery and Reply-To in the recipient inbox.
+- Attach `christopherrobinson.uk` as the Worker custom domain. Configure permanent
+  Cloudflare Redirect Rules for `christopherrobinson.co.uk`, `www.christopherrobinson.co.uk`
+  and `www.christopherrobinson.uk` to the HTTPS canonical domain, preserving paths
+  and query strings. Ensure these source hostnames have proxied DNS records.
+- Retain the old Netlify deployment for rollback and export any required form history
+  before retiring it.
 
 ## License
 

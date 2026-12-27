@@ -7,8 +7,10 @@ dist/
 # unimport
 unimport.d.ts
 
-# netlify
-.netlify/
+# deployment
+.cloudflare/
+.wrangler/
+.dev.vars*
 
 # dependencies
 node_modules/
